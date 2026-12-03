@@ -417,6 +417,6 @@ public class OrangebeardTestSystemListener implements TestSystemListener, Closea
     }
 
     private static OrangebeardAsyncV3Client createOrangebeardV3Client(OrangebeardProperties orangebeardProperties) {
-        return new OrangebeardAsyncV3Client(orangebeardProperties.getEndpoint(), orangebeardProperties.getAccessToken(), orangebeardProperties.getProjectName(), true);
+        return new OrangebeardAsyncV3Client(orangebeardProperties.getEndpoint(), orangebeardProperties.getToken(), orangebeardProperties.getProjectName(), true);
     }
 }

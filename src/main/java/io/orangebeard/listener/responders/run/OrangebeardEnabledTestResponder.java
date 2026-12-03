@@ -5,7 +5,6 @@ import io.orangebeard.client.entity.log.LogLevel;
 import io.orangebeard.listener.OrangebeardTestSystemListener;
 import io.orangebeard.listener.helper.OrangebeardPropertyHelper;
 
-import java.util.UUID;
 import fitnesse.FitNesseContext;
 import fitnesse.http.Request;
 import fitnesse.http.Response;
@@ -24,7 +23,7 @@ public class OrangebeardEnabledTestResponder extends fitnesse.responders.run.Tes
     public Response makeResponse(FitNesseContext fitNesseProperties, Request request) throws Exception {
         var orangebeardProperties = new OrangebeardProperties(
                 fitNesseProperties.getProperty(ENDPOINT.getPropertyName()),
-                UUID.fromString(fitNesseProperties.getProperty(ACCESS_TOKEN.getPropertyName())),
+                fitNesseProperties.getProperty(ACCESS_TOKEN.getPropertyName()),
                 fitNesseProperties.getProperty(PROJECT.getPropertyName()),
                 request.getResource(),
                 "Single test executed from wiki",
