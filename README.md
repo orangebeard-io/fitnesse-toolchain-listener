@@ -1,3 +1,4 @@
+
 <h1 align="center">
   <a href="https://github.com/orangebeard-io/fitnesse-toolchain-listener">
     <img src="https://raw.githubusercontent.com/orangebeard-io/fitnesse-toolchain-listener/master/.github/logo.svg" alt="Orangebeard.io FitNesse TestSystemListener" height="200">
@@ -33,7 +34,7 @@
 ## Installation
 
 The listener is only compatible with Java 11+, so make sure you're running your FitNesse test with Java 11. 
- 
+
 Add this project as a test dependency to your pom:
 ```xml
 <dependency>
@@ -49,7 +50,7 @@ Create `orangebeard.properties` in your project's test resource folder, containi
 
 ```properties
 orangebeard.endpoint=<ORANGEBEARD-ENDPOINT>
-orangebeard.accessToken=<XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX>
+orangebeard.token=<XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX>
 orangebeard.project=<PROJECT_NAME>
 orangebeard.testset=<TESTSET_NAME>
 
@@ -71,6 +72,22 @@ Properties can also be set in the build, by passing them to the maven build. For
 
 ```
 mvn clean test-compile ... -Dorangebeard.attributes=Jenkins;Chrome -Dorangebeard.testset=small-regression
+```
+
+### Environment variables
+The properties above can be set as environment variables as well. Environment variables will override property values. In the environment variables, it is allowed to replace the dot by an underscore. for example: `orangebeard_endpoint` as an environment variable will work as well.
+
+```bash
+export orangebeard_endpoint=<ORANGEBEARD-ENDPOINT>
+export orangebeard_token=<XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX>
+export orangebeard_project=<PROJECT_NAME>
+export orangebeard_testset=<TESTSET_NAME>
+
+# optional
+export orangebeard_logLevel=INFO
+export orangebeard_description=<DESCRIPTION>
+export orangebeard_attributes=key:value; value;
+export orangebeard_logsAtEndOfTest=false
 ```
  
 ## Use the runner
@@ -111,10 +128,11 @@ If you use maven, you can use the following execution for the maven-dependency-p
 </execution>
 ```
 
-Add the endpoint, accessToken and projectName properties to your FitNesse instances `plugins.properties` (or custom properties file if you wish to configure it)
+Add the endpoint, token and projectName properties to your FitNesse instances `plugins.properties` (or custom properties file if you wish to configure it)
 
 Run FitNesse, the plugin will register itself and show the Orangebeard logo on your test and suite pages. Press the logo to run and report the outcome to Orangebeard. 
 
 ## Limitations
- - Currently, this runner/listener will start separate launches for each testsystem if you use >1 testsystem (i.e. Fit and Slim)in one suite
+ - Currently, this runner/listener will start separate launches for each testsystem if you use >1 testsystem (i.e. Fit and Slim) in one suite
  - Full HTML report zip (or any other attachments) will not be saved when its size is exceeds 1 MB due to an api limitation
+
