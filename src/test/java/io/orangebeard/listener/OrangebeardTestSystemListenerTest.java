@@ -4,6 +4,7 @@ import io.orangebeard.client.OrangebeardProperties;
 import io.orangebeard.client.entity.Attribute;
 import io.orangebeard.client.entity.LogFormat;
 import io.orangebeard.client.entity.StartV3TestRun;
+import io.orangebeard.client.entity.TestRunState;
 import io.orangebeard.client.entity.log.Log;
 import io.orangebeard.client.entity.log.LogLevel;
 import io.orangebeard.client.v3.OrangebeardAsyncV3Client;
@@ -13,7 +14,9 @@ import io.orangebeard.listener.helper.LogStasher;
 import io.orangebeard.listener.helper.TestPageHelper;
 import io.orangebeard.listener.helper.ToolchainRunningContext;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import fitnesse.testrunner.WikiTestPage;
@@ -22,14 +25,16 @@ import fitnesse.testsystems.TestSummary;
 import fitnesse.testsystems.TestSystem;
 import fitnesse.wiki.PageData;
 import fitnesse.wiki.WikiPage;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
-import org.mockito.junit.MockitoJUnitRunner;
-import org.junit.Before;
-import org.junit.Test;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,12 +43,15 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class OrangebeardTestSystemListenerTest {
+    private static final UUID NEW_RUN = UUID.randomUUID();
+
     @Mock
     private OrangebeardProperties orangebeardProperties;
     @Mock
@@ -76,8 +84,9 @@ public class OrangebeardTestSystemListenerTest {
     private String testPageName;
     private String sourcePageName;
 
-    @Before
+    @BeforeEach
     public void setup() {
+        ExistingRun.secondLookDelay = Duration.ZERO;
         testSystem = mock(TestSystem.class);
         uuidArgumentCaptor = ArgumentCaptor.forClass(UUID.class);
         startTestRunArgumentCaptor = ArgumentCaptor.forClass(StartV3TestRun.class);
@@ -109,6 +118,67 @@ public class OrangebeardTestSystemListenerTest {
         assertThat(runContext.getTestRunUUID()).isEqualTo(testRunUUID);
 
         verify(orangebeardClient, times(0)).startTestRun(any());
+    }
+
+    private void announce(UUID testRunUUID) {
+        when(orangebeardProperties.isAnnouncedUUIDPresent()).thenReturn(true);
+        when(orangebeardProperties.getTestRunUUID()).thenReturn(testRunUUID);
+        when(orangebeardProperties.getTestSetName()).thenReturn(testSetName);
+        when(orangebeardProperties.getDescription()).thenReturn(description);
+        when(orangebeardProperties.getAttributes()).thenReturn(attributes);
+        when(testSystem.getName()).thenReturn("slim");
+        when(orangebeardClient.startTestRun(any())).thenReturn(NEW_RUN);
+    }
+
+    private void assertNewRunReplaces(UUID announced) {
+        verify(orangebeardClient, never()).startAnnouncedTestRun(any());
+        verify(orangebeardClient).startTestRun(startTestRunArgumentCaptor.capture());
+        StartV3TestRun newRun = startTestRunArgumentCaptor.getValue();
+        assertThat(newRun.getTestSetName()).isEqualTo(testSetName);
+        assertThat(newRun.getDescription()).isEqualTo(description);
+        assertThat(newRun.getAttributes()).containsExactlyInAnyOrder(new Attribute("key", "value"),
+                new Attribute("Test System", "slim"), new Attribute("replaces_run", announced.toString()));
+        assertThat(orangebeardTestSystemListener.getRunContext().getTestRunUUID()).isEqualTo(NEW_RUN);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"FINISHED", "PROCESSED"})
+    public void a_new_run_is_started_when_the_announced_run_is_closed(TestRunState closed) {
+        UUID announced = UUID.randomUUID();
+        announce(announced);
+        when(orangebeardClient.getTestRunState(announced)).thenReturn(Optional.of(closed));
+
+        orangebeardTestSystemListener.testSystemStarted(testSystem);
+
+        assertNewRunReplaces(announced);
+        orangebeardTestSystemListener.testSystemStopped(testSystem, null);
+        verify(orangebeardClient).finishTestRun(eq(NEW_RUN), any());
+    }
+
+    @Test
+    public void a_new_run_is_started_when_the_announced_run_stays_unknown() {
+        UUID announced = UUID.randomUUID();
+        announce(announced);
+        when(orangebeardClient.getTestRunState(announced)).thenReturn(Optional.of(TestRunState.UNKNOWN));
+
+        orangebeardTestSystemListener.testSystemStarted(testSystem);
+
+        verify(orangebeardClient, times(2)).getTestRunState(announced);
+        assertNewRunReplaces(announced);
+    }
+
+    @Test
+    public void an_announced_run_that_becomes_known_is_used() {
+        UUID announced = UUID.randomUUID();
+        when(orangebeardProperties.isAnnouncedUUIDPresent()).thenReturn(true);
+        when(orangebeardProperties.getTestRunUUID()).thenReturn(announced);
+        when(orangebeardClient.getTestRunState(announced))
+                .thenReturn(Optional.of(TestRunState.UNKNOWN), Optional.of(TestRunState.RUNNING));
+
+        orangebeardTestSystemListener.testSystemStarted(testSystem);
+
+        verify(orangebeardClient).startAnnouncedTestRun(announced);
+        verify(orangebeardClient, never()).startTestRun(any());
     }
 
     @Test

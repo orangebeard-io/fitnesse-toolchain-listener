@@ -60,6 +60,12 @@ orangebeard.attributes=key:value; value;
 orangebeard.logsAtEndOfTest=false
 ```
 
+### Reporting to a run that was announced
+
+Set `orangebeard.testRunUUID` to report to a run that was announced to Orangebeard before the tests started. Use a new run every time: when the run has already been finished, or Orangebeard does not know it, the listener starts a new run instead, so that no results are lost. That run has the attribute `replaces_run` with the UUID that was configured, and the listener logs a warning.
+
+### Access token
+
 Be warned: the access token is a credential token. We advise you to store this token in a credential store, and pass it to the listener through environment properties. See below how to do that! 
 
 The log level is set to INFO by default. Valid values are: ```DEBUG```, ```INFO```, ```WARN``` and ```ERROR```. Logs of the set level and up to be logged. So if you were to set the log level to ```WARN```, only ```WARN``` and ```ERROR``` logs will be logged.  

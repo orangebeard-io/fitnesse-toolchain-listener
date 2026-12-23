@@ -6,7 +6,7 @@ import io.orangebeard.client.v3.OrangebeardAsyncV3Client;
 import io.orangebeard.listener.helper.AttachmentHandler;
 
 import java.util.UUID;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
