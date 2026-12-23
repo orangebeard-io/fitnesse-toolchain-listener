@@ -5,7 +5,7 @@ import io.orangebeard.listener.helper.OrangebeardTableLogParser;
 
 import java.io.File;
 import org.mockito.stubbing.Answer;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

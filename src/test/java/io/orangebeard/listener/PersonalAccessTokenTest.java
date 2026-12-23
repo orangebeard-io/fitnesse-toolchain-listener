@@ -4,9 +4,9 @@ import com.sun.net.httpserver.HttpServer;
 import fitnesse.testsystems.TestSystem;
 import io.orangebeard.client.OrangebeardProperties;
 import io.orangebeard.client.entity.log.LogLevel;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -25,7 +25,7 @@ public class PersonalAccessTokenTest {
     private final LinkedBlockingQueue<String> authorizations = new LinkedBlockingQueue<>();
     private HttpServer server;
 
-    @Before
+    @BeforeEach
     public void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
@@ -39,7 +39,7 @@ public class PersonalAccessTokenTest {
         server.start();
     }
 
-    @After
+    @AfterEach
     public void stopServer() {
         server.stop(0);
     }

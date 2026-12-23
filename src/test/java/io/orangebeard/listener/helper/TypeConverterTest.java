@@ -3,7 +3,7 @@ package io.orangebeard.listener.helper;
 import io.orangebeard.client.entity.Attribute;
 import java.util.Set;
 import io.orangebeard.client.entity.test.TestType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

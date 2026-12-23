@@ -133,15 +133,16 @@ public class OrangebeardTestSystemListener implements TestSystemListener, Closea
     public void testSystemStarted(TestSystem testSystem) {
         orangebeardProperties.checkPropertiesArePresent();
 
-        if (orangebeardProperties.isAnnouncedUUIDPresent()) {
-            UUID testRunUUID = orangebeardProperties.getTestRunUUID();
-            orangebeardClient.startAnnouncedTestRun(testRunUUID);
-            this.runContext = new ToolchainRunningContext(testRunUUID);
+        UUID announcedRun = orangebeardProperties.isAnnouncedUUIDPresent() ? orangebeardProperties.getTestRunUUID() : null;
+        if (announcedRun != null && ExistingRun.isOpen(orangebeardClient, announcedRun)) {
+            orangebeardClient.startAnnouncedTestRun(announcedRun);
+            this.runContext = new ToolchainRunningContext(announcedRun);
         } else {
+            Set<Attribute> attributes = getTestRunAttributes(testSystem.getName());
             StartV3TestRun testRun = new StartV3TestRun(
                     orangebeardProperties.getTestSetName(),
                     orangebeardProperties.getDescription(),
-                    getTestRunAttributes(testSystem.getName()),
+                    announcedRun == null ? attributes : ExistingRun.replacing(announcedRun, attributes),
                     orangebeardProperties.getSutComponents());
             this.runContext = new ToolchainRunningContext(orangebeardClient.startTestRun(testRun));
         }
